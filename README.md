@@ -17,5 +17,5 @@ A lightweight, full-stack network monitoring application built with Python, Flas
 ## ⚙️ Installation & Setup
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/YOUR_USERNAME/network-monitor.git](https://github.com/YOUR_USERNAME/network-monitor.git)
+   git clone [https://github.com/dasulasiriwardane/network-monitor.git](https://github.com/dasulasiriwardane/network-monitor.git)
    cd network-monitor
