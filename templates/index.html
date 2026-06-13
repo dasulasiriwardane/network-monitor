@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Monitor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h1>Network Monitoring Dashboard</h1>
+    
+    <div class="dashboard-grid">
+        <div class="card">
+            <h3>CPU Usage</h3>
+            <p id="cpu-val" class="metric-value">{{ cpu }}%</p>
+        </div>
+        <div class="card">
+            <h3>RAM Usage</h3>
+            <p id="ram-val" class="metric-value">{{ ram }}%</p>
+        </div>
+        <div class="card">
+            <h3>Ping Latency (8.8.8.8)</h3>
+            <p id="ping-val" class="metric-value">{{ ping }}</p>
+        </div>
+        <div class="card">
+            <h3>Packet Loss</h3>
+            <p id="loss-val" class="metric-value">{{ loss }}</p>
+        </div>
+        <div class="card">
+            <h3>Device Uptime</h3>
+            <p id="uptime-val" class="metric-value">{{ uptime }}</p>
+        </div>
+        <div class="card">
+            <h3>Network Traffic</h3>
+            <p id="traffic-val" class="metric-value" style="font-size: 20px; margin-top: 12px;">{{ traffic }}</p>
+        </div>
+    </div>
+
+    <div class="chart-container">
+    <canvas id="metricsChart"></canvas>
+    </div>
+
+    <p class="footer"><em>This dashboard updates automatically every 2 seconds!</em></p>
+
+    <script>
+        // Setup Chart.js configuration
+        const ctx = document.getElementById('metricsChart').getContext('2d');
+        const maxDataPoints = 10; // Keep last 20 seconds of data (10 ticks * 2s)
+        
+        const metricsChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array(maxDataPoints).fill(''), // Empty labels initially
+                datasets: [
+                    {
+                        label: 'CPU Usage (%)',
+                        data: Array(maxDataPoints).fill(0),
+                        borderColor: '#04d361',
+                        backgroundColor: 'rgba(4, 211, 97, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'RAM Usage (%)',
+                        data: Array(maxDataPoints).fill(0),
+                        borderColor: '#4e9af1',
+                        backgroundColor: 'rgba(78, 154, 241, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: { min: 0, max: 100, grid: { color: '#323238' }, ticks: { color: '#a8a8b3' } },
+                    x: { grid: { display: false }, ticks: { display: false } }
+                },
+                plugins: {
+                    legend: { labels: { color: '#e1e1e6' } }
+                }
+            }
+        });
+
+        function fetchMetrics() {
+            fetch('/api/metrics')
+                .then(response => response.json())
+                .then(data => {
+                    // Update raw card metrics
+                    document.getElementById('cpu-val').innerText = data.cpu + '%';
+                    document.getElementById('ram-val').innerText = data.ram + '%';
+                    document.getElementById('ping-val').innerText = data.ping;
+                    document.getElementById('loss-val').innerText = data.loss;
+                    document.getElementById('uptime-val').innerText = data.uptime;
+                    document.getElementById('traffic-val').innerText = data.traffic;
+
+                    // Push new data points onto chart arrays
+                    metricsChart.data.datasets[0].data.push(data.cpu);
+                    metricsChart.data.datasets[1].data.push(data.ram);
+
+                    // Drop the oldest data points to maintain historical window size
+                    metricsChart.data.datasets[0].data.shift();
+                    metricsChart.data.datasets[1].data.shift();
+
+                    // Generate a temporary timestamp string for the chart axis
+                    let now = new Date();
+                    let timeLabel = now.getHours() + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
+                    metricsChart.data.labels.push(timeLabel);
+                    metricsChart.data.labels.shift();
+
+                    // Re-render chart frame
+                    metricsChart.update();
+                })
+                .catch(error => console.error('Error fetching metrics:', error));
+        }
+
+        setInterval(fetchMetrics, 2000);
+    </script>
+</body>
+</html>
